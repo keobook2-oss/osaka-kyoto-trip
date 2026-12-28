@@ -370,11 +370,10 @@ body {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 15px 16px;
   box-shadow: var(--shadow-sm);
   display: flex;
-  gap: 14px;
-  align-items: flex-start;
+  flex-direction: column;
+  overflow: hidden;
   transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
@@ -387,6 +386,44 @@ body {
 .step-card.is-highlight {
   border: 1.5px solid var(--vermilion);
   background: linear-gradient(180deg, #fffaf9 0%, #fffdf8 100%);
+}
+
+.step-trigger {
+  appearance: none;
+  background: transparent;
+  border: none;
+  width: 100%;
+  padding: 14px 16px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.step-trigger:disabled {
+  cursor: default;
+}
+
+.step-trigger:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: -2px;
+  border-radius: var(--radius-md);
+}
+
+.step-chevron {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: transform 0.2s ease, color 0.15s ease;
+}
+
+.step-card.is-open .step-chevron {
+  transform: rotate(180deg);
+  color: var(--vermilion);
 }
 
 .step-badge {
@@ -403,7 +440,6 @@ body {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  margin-top: 2px;
 }
 
 .step-card.is-highlight .step-badge {
@@ -421,44 +457,8 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   margin-bottom: 5px;
-}
-
-.step-meta-left {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.step-add-link-btn {
-  appearance: none;
-  background: transparent;
-  border: 1px dashed var(--border-strong);
-  color: var(--ink-soft);
-  font-family: var(--font-sans);
-  font-size: 0.71rem;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.15s ease;
-}
-
-.step-add-link-btn:hover {
-  background: rgba(41, 76, 96, 0.08);
-  border-color: var(--indigo);
-  border-style: solid;
-  color: var(--indigo);
-}
-
-.step-card.is-highlight .step-add-link-btn:hover {
-  background: var(--vermilion-soft);
-  border-color: var(--vermilion);
-  color: var(--vermilion);
 }
 
 .step-time {
@@ -486,114 +486,29 @@ body {
 }
 
 .step-title {
-  margin: 0 0 5px;
+  margin: 0;
   font-size: 1.01rem;
   font-weight: 700;
   color: var(--ink);
   line-height: 1.38;
 }
 
+.step-desc-wrap {
+  padding: 0 16px 15px 62px;
+}
+
+.step-desc-wrap[hidden] {
+  display: none;
+}
+
 .step-desc {
   margin: 0;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
   font-size: 0.88rem;
   color: var(--ink-muted);
   line-height: 1.58;
   word-break: keep-all;
-}
-
-.step-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
-  padding-top: 9px;
-  border-top: 1px dashed var(--border);
-}
-
-.step-link-pill {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  background: rgba(41, 76, 96, 0.07);
-  border: 1px solid rgba(41, 76, 96, 0.22);
-  border-radius: 999px;
-  overflow: hidden;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.step-link-pill:hover {
-  background: rgba(41, 76, 96, 0.12);
-  border-color: var(--indigo);
-}
-
-.step-card.is-highlight .step-link-pill {
-  background: var(--vermilion-soft);
-  border-color: var(--vermilion-border);
-}
-
-.step-card.is-highlight .step-link-pill:hover {
-  background: #fbe6e3;
-  border-color: var(--vermilion);
-}
-
-.step-link-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 6px 3px 10px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--indigo);
-  text-decoration: none;
-  min-width: 0;
-}
-
-.step-card.is-highlight .step-link-chip {
-  color: var(--vermilion);
-}
-
-.step-link-icon {
-  font-size: 0.74rem;
-  flex-shrink: 0;
-}
-
-.step-link-text {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 240px;
-}
-
-.step-link-detach {
-  appearance: none;
-  background: transparent;
-  border: none;
-  color: var(--ink-soft);
-  font-size: 0.68rem;
-  line-height: 1;
-  padding: 4px 8px 4px 2px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.step-link-detach:hover {
-  color: var(--vermilion);
-}
-
-@keyframes cardFlash {
-  0% {
-    box-shadow: 0 0 0 0 rgba(185, 58, 43, 0.35);
-  }
-  45% {
-    box-shadow: 0 0 0 5px rgba(185, 58, 43, 0.22);
-  }
-  100% {
-    box-shadow: var(--shadow-sm);
-  }
-}
-
-.is-flashing {
-  animation: cardFlash 0.9s ease;
 }
 
 .day-source-note {
@@ -727,11 +642,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border-radius: var(--radius-sm);
-}
-
-.link-form.is-flashing {
-  animation: cardFlash 0.9s ease;
 }
 
 .form-row-split {
@@ -749,11 +659,6 @@ body {
   font-size: 0.88rem;
   color: var(--ink);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.select-field {
-  cursor: pointer;
-  color: var(--ink);
 }
 
 .input-field:focus {
@@ -797,71 +702,9 @@ body {
   border-radius: var(--radius-sm);
   padding: 10px 12px;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.link-item.is-assigned {
-  border-color: rgba(41, 76, 96, 0.3);
-  background: #fdfcf9;
-}
-
-.link-item-main {
-  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-}
-
-.link-item-assign {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-top: 7px;
-  border-top: 1px dashed var(--border);
-}
-
-.link-assign-label {
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--ink-soft);
-  white-space: nowrap;
-}
-
-.link-step-assign {
-  flex: 1;
-  min-width: 0;
-  padding: 4px 8px;
-  border: 1px solid var(--border-strong);
-  border-radius: 6px;
-  background: var(--bg-washi);
-  font-family: var(--font-sans);
-  font-size: 0.78rem;
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.link-step-assign:focus {
-  outline: none;
-  border-color: var(--indigo);
-}
-
-.btn-jump-step {
-  appearance: none;
-  background: rgba(41, 76, 96, 0.08);
-  border: 1px solid rgba(41, 76, 96, 0.22);
-  color: var(--indigo);
-  border-radius: 6px;
-  padding: 4px 8px;
-  font-family: var(--font-sans);
-  font-size: 0.73rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.btn-jump-step:hover {
-  background: rgba(41, 76, 96, 0.14);
 }
 
 .link-anchor {
@@ -1159,6 +1002,10 @@ body {
 
   .day-hero {
     padding: 20px 18px;
+  }
+
+  .step-desc-wrap {
+    padding: 0 16px 14px;
   }
 
   .attachments-section {

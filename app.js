@@ -658,29 +658,7 @@ function getDayData(dayId) {
   if (!store[dayId]) {
     store[dayId] = { links: [], photos: [] };
   }
-  if (!Array.isArray(store[dayId].links)) {
-    store[dayId].links = [];
-  }
-  if (!Array.isArray(store[dayId].photos)) {
-    store[dayId].photos = [];
-  }
   return store[dayId];
-}
-
-function getDaySteps(day) {
-  return day.sections.flatMap((section) =>
-    section.items.map((item) => ({
-      num: item.num,
-      time: item.time,
-      title: item.title
-    }))
-  );
-}
-
-function sanitizeUrl(url) {
-  const trimmed = String(url || "").trim();
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return "#";
 }
 
 // DOM Elements
@@ -690,7 +668,6 @@ const itineraryGridEl = document.getElementById("itineraryGrid");
 const daySourceNoteEl = document.getElementById("daySourceNote");
 const attachmentsTitleEl = document.getElementById("attachmentsTitle");
 const linkFormEl = document.getElementById("linkForm");
-const linkStepSelectEl = document.getElementById("linkStepSelect");
 const linkUrlInputEl = document.getElementById("linkUrlInput");
 const linkTitleInputEl = document.getElementById("linkTitleInput");
 const linkListEl = document.getElementById("linkList");
@@ -712,39 +689,6 @@ function escapeHtml(str) {
   const div = document.createElement("div");
   div.textContent = str;
   return div.innerHTML;
-}
-
-function buildStepOptionsHtml(steps, selectedNum = "") {
-  const opts = [`<option value="">일정 연결 안 함 (날짜 공통 메모)</option>`];
-  steps.forEach((step) => {
-    const selected = step.num === selectedNum ? "selected" : "";
-    opts.push(
-      `<option value="${escapeHtml(step.num)}" ${selected}>${escapeHtml(step.num)} · ${escapeHtml(step.title)}</option>`
-    );
-  });
-  return opts.join("");
-}
-
-function renderLinkStepSelect(preserveValue = false) {
-  if (!linkStepSelectEl) return;
-  const day = TRIP_DAYS.find((d) => d.id === activeDayId) || TRIP_DAYS[0];
-  const steps = getDaySteps(day);
-  const prev = preserveValue ? linkStepSelectEl.value : "";
-  const validPrev = steps.some((s) => s.num === prev) ? prev : "";
-  linkStepSelectEl.innerHTML = buildStepOptionsHtml(steps, validPrev);
-}
-
-function openAddLinkForStep(stepNum) {
-  if (!linkStepSelectEl || !linkFormEl) return;
-  linkStepSelectEl.value = stepNum;
-  linkFormEl.scrollIntoView({ behavior: "smooth", block: "center" });
-  linkFormEl.classList.remove("is-flashing");
-  // Trigger reflow to replay flash animation
-  void linkFormEl.offsetWidth;
-  linkFormEl.classList.add("is-flashing");
-  setTimeout(() => {
-    linkUrlInputEl.focus({ preventScroll: true });
-  }, 280);
 }
 
 function renderTabs() {
@@ -774,7 +718,6 @@ function renderTabs() {
 
 function renderDayContent() {
   const day = TRIP_DAYS.find((d) => d.id === activeDayId) || TRIP_DAYS[0];
-  const dayData = getDayData(activeDayId);
 
   // Hero
   dayHeroEl.setAttribute("data-kanji", day.kanji);
@@ -804,59 +747,29 @@ function renderDayContent() {
           const tagHtml = item.tag
             ? `<span class="step-tag">${escapeHtml(item.tag)}</span>`
             : "";
-          const stepLinks = dayData.links.filter((l) => l.stepNum === item.num);
-          const stepLinksHtml =
-            stepLinks.length > 0
-              ? `
-                <div class="step-links" aria-label="첨부된 링크">
-                  ${stepLinks
-                    .map(
-                      (link) => `
-                        <span class="step-link-pill">
-                          <a
-                            class="step-link-chip"
-                            href="${escapeHtml(sanitizeUrl(link.url))}"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title="${escapeHtml(link.url)}"
-                          >
-                            <span class="step-link-icon" aria-hidden="true">↗</span>
-                            <span class="step-link-text">${escapeHtml(link.title || link.url)}</span>
-                          </a>
-                          <button
-                            type="button"
-                            class="step-link-detach"
-                            data-detach-link="${escapeHtml(link.id)}"
-                            aria-label="일정에서 링크 연결 해제"
-                            title="일정 연결 해제"
-                          >✕</button>
-                        </span>
-                      `
-                    )
-                    .join("")}
-                </div>
-              `
-              : "";
           return `
-            <article class="step-card ${highlightClass}" id="step-card-${escapeHtml(item.num)}">
-              <div class="step-badge">${escapeHtml(item.num)}</div>
-              <div class="step-body">
-                <div class="step-meta">
-                  <div class="step-meta-left">
+            <article class="step-card ${highlightClass} ${item.desc ? "is-collapsible" : ""}">
+              <button
+                type="button"
+                class="step-trigger"
+                aria-expanded="false"
+                ${item.desc ? "" : "disabled"}
+              >
+                <div class="step-badge">${escapeHtml(item.num)}</div>
+                <div class="step-body">
+                  <div class="step-meta">
                     <span class="step-time">${escapeHtml(item.time)}</span>
                     ${tagHtml}
                   </div>
-                  <button
-                    type="button"
-                    class="step-add-link-btn"
-                    data-add-link-step="${escapeHtml(item.num)}"
-                    title="이 일정에 링크 추가"
-                  >＋ 링크</button>
+                  <h3 class="step-title">${escapeHtml(item.title)}</h3>
                 </div>
-                <h3 class="step-title">${escapeHtml(item.title)}</h3>
-                ${item.desc ? `<p class="step-desc">${escapeHtml(item.desc)}</p>` : ""}
-                ${stepLinksHtml}
-              </div>
+                ${item.desc ? `<span class="step-chevron" aria-hidden="true">▾</span>` : ""}
+              </button>
+              ${
+                item.desc
+                  ? `<div class="step-desc-wrap" hidden><p class="step-desc">${escapeHtml(item.desc)}</p></div>`
+                  : ""
+              }
             </article>
           `;
         })
@@ -876,22 +789,15 @@ function renderDayContent() {
     })
     .join("");
 
-  itineraryGridEl.querySelectorAll("[data-add-link-step]").forEach((btn) => {
+  itineraryGridEl.querySelectorAll(".step-card.is-collapsible .step-trigger").forEach((btn) => {
     btn.addEventListener("click", () => {
-      openAddLinkForStep(btn.dataset.addLinkStep);
-    });
-  });
-
-  itineraryGridEl.querySelectorAll("[data-detach-link]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const id = btn.dataset.detachLink;
-      const currentData = getDayData(activeDayId);
-      const target = currentData.links.find((l) => l.id === id);
-      if (target) {
-        delete target.stepNum;
-        saveStore();
-        renderDayContent();
-        renderAttachments();
+      const card = btn.closest(".step-card");
+      const descWrap = card.querySelector(".step-desc-wrap");
+      const isExpanded = btn.getAttribute("aria-expanded") === "true";
+      btn.setAttribute("aria-expanded", String(!isExpanded));
+      card.classList.toggle("is-open", !isExpanded);
+      if (descWrap) {
+        descWrap.hidden = isExpanded;
       }
     });
   });
@@ -901,8 +807,6 @@ function renderDayContent() {
 }
 
 function renderAttachments() {
-  const day = TRIP_DAYS.find((d) => d.id === activeDayId) || TRIP_DAYS[0];
-  const steps = getDaySteps(day);
   const data = getDayData(activeDayId);
 
   // Render Links
@@ -911,36 +815,17 @@ function renderAttachments() {
     linkListEl.innerHTML = `<li class="empty-state">아직 첨부된 링크가 없습니다. 맛집, 지도, 예약 URL을 추가해 보세요.</li>`;
   } else {
     linkListEl.innerHTML = data.links
-      .map((link) => {
-        const assignedStep = steps.some((s) => s.num === link.stepNum) ? link.stepNum : "";
-        return `
-      <li class="link-item ${assignedStep ? "is-assigned" : ""}">
-        <div class="link-item-main">
-          <a class="link-anchor" href="${escapeHtml(sanitizeUrl(link.url))}" target="_blank" rel="noopener noreferrer">
-            <span class="link-name">${escapeHtml(link.title || link.url)}</span>
-            <span class="link-url">${escapeHtml(link.url)}</span>
-          </a>
-          <button type="button" class="btn-delete" data-delete-link="${escapeHtml(link.id)}" aria-label="링크 삭제" title="삭제">✕</button>
-        </div>
-        <div class="link-item-assign">
-          <label class="link-assign-label" for="assign_${escapeHtml(link.id)}">일정 연결</label>
-          <select
-            id="assign_${escapeHtml(link.id)}"
-            class="link-step-assign"
-            data-assign-link="${escapeHtml(link.id)}"
-            aria-label="링크를 연결할 일정 선택"
-          >
-            ${buildStepOptionsHtml(steps, assignedStep)}
-          </select>
-          ${
-            assignedStep
-              ? `<button type="button" class="btn-jump-step" data-jump-step="${escapeHtml(assignedStep)}" title="해당 일정 카드로 이동">보기 ↑</button>`
-              : ""
-          }
-        </div>
+      .map(
+        (link) => `
+      <li class="link-item">
+        <a class="link-anchor" href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">
+          <span class="link-name">${escapeHtml(link.title || link.url)}</span>
+          <span class="link-url">${escapeHtml(link.url)}</span>
+        </a>
+        <button type="button" class="btn-delete" data-delete-link="${link.id}" aria-label="링크 삭제" title="삭제">✕</button>
       </li>
-    `;
-      })
+    `
+      )
       .join("");
 
     linkListEl.querySelectorAll("[data-delete-link]").forEach((btn) => {
@@ -949,39 +834,7 @@ function renderAttachments() {
         const dayData = getDayData(activeDayId);
         dayData.links = dayData.links.filter((l) => l.id !== id);
         saveStore();
-        renderDayContent();
         renderAttachments();
-      });
-    });
-
-    linkListEl.querySelectorAll("[data-assign-link]").forEach((select) => {
-      select.addEventListener("change", () => {
-        const id = select.dataset.assignLink;
-        const stepNum = select.value;
-        const dayData = getDayData(activeDayId);
-        const target = dayData.links.find((l) => l.id === id);
-        if (target) {
-          if (stepNum) {
-            target.stepNum = stepNum;
-          } else {
-            delete target.stepNum;
-          }
-          saveStore();
-          renderDayContent();
-          renderAttachments();
-        }
-      });
-    });
-
-    linkListEl.querySelectorAll("[data-jump-step]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const card = document.getElementById(`step-card-${btn.dataset.jumpStep}`);
-        if (card) {
-          card.scrollIntoView({ behavior: "smooth", block: "center" });
-          card.classList.remove("is-flashing");
-          void card.offsetWidth;
-          card.classList.add("is-flashing");
-        }
       });
     });
   }
@@ -1053,7 +906,6 @@ function selectDay(dayId) {
   history.replaceState(null, "", `#${dayId}`);
   renderTabs();
   renderDayContent();
-  renderLinkStepSelect(false);
   renderAttachments();
 }
 
@@ -1062,40 +914,23 @@ linkFormEl.addEventListener("submit", (e) => {
   e.preventDefault();
   let url = linkUrlInputEl.value.trim();
   const title = linkTitleInputEl.value.trim();
-  const stepNum = linkStepSelectEl ? linkStepSelectEl.value : "";
   if (!url) return;
 
   if (!/^https?:\/\//i.test(url)) {
     url = "https://" + url;
   }
 
-  const newLink = {
+  const dayData = getDayData(activeDayId);
+  dayData.links.unshift({
     id: `lnk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     url,
     title: title || url.replace(/^https?:\/\//i, "").split("/")[0]
-  };
-  if (stepNum) {
-    newLink.stepNum = stepNum;
-  }
-
-  const dayData = getDayData(activeDayId);
-  dayData.links.unshift(newLink);
+  });
 
   saveStore();
   linkUrlInputEl.value = "";
   linkTitleInputEl.value = "";
-  renderDayContent();
   renderAttachments();
-
-  if (stepNum) {
-    const card = document.getElementById(`step-card-${stepNum}`);
-    if (card) {
-      card.scrollIntoView({ behavior: "smooth", block: "center" });
-      card.classList.remove("is-flashing");
-      void card.offsetWidth;
-      card.classList.add("is-flashing");
-    }
-  }
 });
 
 // Compress & Resize Image before saving to localStorage
@@ -1214,7 +1049,6 @@ importDataInputEl.addEventListener("change", (e) => {
       if (parsed && typeof parsed === "object") {
         store = parsed;
         saveStore();
-        renderDayContent();
         renderAttachments();
         alert("백업 데이터를 성공적으로 불러왔습니다.");
       }
@@ -1234,5 +1068,4 @@ if (TRIP_DAYS.some((d) => d.id === initialHash)) {
 
 renderTabs();
 renderDayContent();
-renderLinkStepSelect(false);
 renderAttachments();
