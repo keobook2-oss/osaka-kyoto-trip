@@ -440,7 +440,17 @@ const TRIP_DAYS = [
             num: "02",
             time: "08:45-09:15",
             title: "입장·앱 준비·글로브 사진",
-            desc: "입장권·익스프레스 QR 준비, USJ 앱 확인. 입구 바깥 유니버설 글로브에서 사진."
+            desc: "입장권·익스프레스 QR 준비, USJ 앱 확인. 입구 바깥 유니버설 글로브에서 사진.",
+            links: [
+              {
+                title: "USJ 1-Day 스튜디오 패스 (입장권 2매).pdf",
+                url: "tickets/usj-1day-pass.pdf"
+              },
+              {
+                title: "USJ 익스프레스 패스 7 바우처.pdf",
+                url: "tickets/usj-express-7.pdf"
+              }
+            ]
           },
           {
             num: "03",
