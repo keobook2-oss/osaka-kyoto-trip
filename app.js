@@ -385,7 +385,13 @@ const TRIP_DAYS = [
             title: "도톤보리 리버 크루즈",
             desc: "18:45 선착장 도착. CLOUD PASS 웹 티켓 QR 제시(교환 불필요). 19:00 탑승, 약 20분.",
             highlight: true,
-            tag: "QR 탑승"
+            tag: "QR 탑승",
+            links: [
+              {
+                title: "도톤보리 리버 크루즈 입장권 (CLOUD PASS)",
+                url: "https://cloud-pass.jp/tp/ticket/access/V4xbo6tg9yGcIh0QQrD33wpieLjjWsLu8HxfkwewSz7L7JiY4cn8ddv3lX1d8Bhf"
+              }
+            ]
           },
           {
             num: "14",
@@ -714,13 +720,17 @@ function renderTabs() {
   });
 }
 
-function renderStepAttachmentsHtml(stepKey) {
+function renderStepAttachmentsHtml(stepKey, defaultLinks = []) {
   const data = getStepData(stepKey);
+  const allLinks = [
+    ...defaultLinks.map((link) => ({ ...link, isPreset: true })),
+    ...data.links
+  ];
 
   const linksHtml =
-    data.links.length > 0
+    allLinks.length > 0
       ? `<ul class="step-link-list">
-          ${data.links
+          ${allLinks
             .map(
               (link) => `
             <li class="link-item step-link-item">
@@ -728,7 +738,11 @@ function renderStepAttachmentsHtml(stepKey) {
                 <span class="link-name">${escapeHtml(link.title || link.url)}</span>
                 <span class="link-url">${escapeHtml(link.url)}</span>
               </a>
-              <button type="button" class="btn-delete" data-step-key="${stepKey}" data-delete-link="${link.id}" aria-label="링크 삭제" title="삭제">✕</button>
+              ${
+                link.isPreset
+                  ? ""
+                  : `<button type="button" class="btn-delete" data-step-key="${stepKey}" data-delete-link="${link.id}" aria-label="링크 삭제" title="삭제">✕</button>`
+              }
             </li>
           `
             )
@@ -765,7 +779,7 @@ function renderStepAttachmentsHtml(stepKey) {
         </div>`
       : "";
 
-  const isEmpty = data.links.length === 0 && data.photos.length === 0;
+  const isEmpty = allLinks.length === 0 && data.photos.length === 0;
 
   return `
     <div class="step-attachments ${isEmpty ? "is-empty" : ""}" data-drop-step="${stepKey}">
@@ -835,6 +849,8 @@ function renderDayContent() {
         .map((item) => {
           const stepKey = getStepKey(day.id, item.num);
           const stepData = getStepData(stepKey);
+          const defaultLinks = Array.isArray(item.links) ? item.links : [];
+          const totalLinksCount = defaultLinks.length + stepData.links.length;
           const isOpen = openStepKeys.has(stepKey);
           const highlightClass = item.highlight ? "is-highlight" : "";
           const tagHtml = item.tag
@@ -842,8 +858,8 @@ function renderDayContent() {
             : "";
 
           const attachBadges = [];
-          if (stepData.links.length > 0) {
-            attachBadges.push(`<span class="step-attach-badge">링크 ${stepData.links.length}</span>`);
+          if (totalLinksCount > 0) {
+            attachBadges.push(`<span class="step-attach-badge">링크 ${totalLinksCount}</span>`);
           }
           if (stepData.photos.length > 0) {
             attachBadges.push(`<span class="step-attach-badge">사진 ${stepData.photos.length}</span>`);
@@ -869,7 +885,7 @@ function renderDayContent() {
               </button>
               <div class="step-desc-wrap" ${isOpen ? "" : "hidden"}>
                 ${item.desc ? `<p class="step-desc">${escapeHtml(item.desc)}</p>` : ""}
-                ${renderStepAttachmentsHtml(stepKey)}
+                ${renderStepAttachmentsHtml(stepKey, defaultLinks)}
               </div>
             </article>
           `;
