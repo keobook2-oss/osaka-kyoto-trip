@@ -635,6 +635,7 @@ const STORAGE_KEY = "osaka_dokyo_trip_attachments_v1";
 
 let activeDayId = "day-1";
 let store = loadStore();
+const openStepKeys = new Set();
 
 function loadStore() {
   try {
@@ -654,11 +655,18 @@ function saveStore() {
   }
 }
 
-function getDayData(dayId) {
-  if (!store[dayId]) {
-    store[dayId] = { links: [], photos: [] };
+function getStepKey(dayId, itemNum) {
+  return `${dayId}__${itemNum}`;
+}
+
+function getStepData(stepKey) {
+  if (!store.steps) {
+    store.steps = {};
   }
-  return store[dayId];
+  if (!store.steps[stepKey]) {
+    store.steps[stepKey] = { links: [], photos: [] };
+  }
+  return store.steps[stepKey];
 }
 
 // DOM Elements
@@ -666,16 +674,6 @@ const dayTabsEl = document.getElementById("dayTabs");
 const dayHeroEl = document.getElementById("dayHero");
 const itineraryGridEl = document.getElementById("itineraryGrid");
 const daySourceNoteEl = document.getElementById("daySourceNote");
-const attachmentsTitleEl = document.getElementById("attachmentsTitle");
-const linkFormEl = document.getElementById("linkForm");
-const linkUrlInputEl = document.getElementById("linkUrlInput");
-const linkTitleInputEl = document.getElementById("linkTitleInput");
-const linkListEl = document.getElementById("linkList");
-const linkCountEl = document.getElementById("linkCount");
-const photoDropzoneEl = document.getElementById("photoDropzone");
-const photoFileInputEl = document.getElementById("photoFileInput");
-const photoGalleryEl = document.getElementById("photoGallery");
-const photoCountEl = document.getElementById("photoCount");
 const exportDataBtnEl = document.getElementById("exportDataBtn");
 const importDataInputEl = document.getElementById("importDataInput");
 
@@ -716,6 +714,96 @@ function renderTabs() {
   });
 }
 
+function renderStepAttachmentsHtml(stepKey) {
+  const data = getStepData(stepKey);
+
+  const linksHtml =
+    data.links.length > 0
+      ? `<ul class="step-link-list">
+          ${data.links
+            .map(
+              (link) => `
+            <li class="link-item step-link-item">
+              <a class="link-anchor" href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">
+                <span class="link-name">${escapeHtml(link.title || link.url)}</span>
+                <span class="link-url">${escapeHtml(link.url)}</span>
+              </a>
+              <button type="button" class="btn-delete" data-step-key="${stepKey}" data-delete-link="${link.id}" aria-label="링크 삭제" title="삭제">✕</button>
+            </li>
+          `
+            )
+            .join("")}
+        </ul>`
+      : "";
+
+  const photosHtml =
+    data.photos.length > 0
+      ? `<div class="step-photo-gallery">
+          ${data.photos
+            .map(
+              (photo) => `
+            <div class="photo-card">
+              <button type="button" class="photo-thumb-btn" data-step-key="${stepKey}" data-open-photo="${photo.id}" aria-label="사진 크게 보기">
+                <img src="${photo.dataUrl}" alt="${escapeHtml(photo.caption || photo.name || "첨부 사진")}" />
+              </button>
+              <div class="photo-card-footer">
+                <input
+                  type="text"
+                  class="photo-caption-input"
+                  value="${escapeHtml(photo.caption || "")}"
+                  placeholder="메모 입력..."
+                  data-step-key="${stepKey}"
+                  data-caption-id="${photo.id}"
+                  maxlength="40"
+                />
+                <button type="button" class="btn-delete" data-step-key="${stepKey}" data-delete-photo="${photo.id}" aria-label="사진 삭제" title="삭제">✕</button>
+              </div>
+            </div>
+          `
+            )
+            .join("")}
+        </div>`
+      : "";
+
+  return `
+    <div class="step-attachments" data-drop-step="${stepKey}">
+      <div class="step-attach-bar">
+        <span class="step-attach-label">첨부 링크 · 사진</span>
+        <div class="step-attach-actions">
+          <button type="button" class="btn-step-attach" data-toggle-link-form="${stepKey}">+ 링크 추가</button>
+          <label class="btn-step-attach">
+            + 사진 추가
+            <input type="file" accept="image/*" multiple hidden data-step-photo-input="${stepKey}" />
+          </label>
+        </div>
+      </div>
+
+      <form class="step-link-form" data-step-link-form="${stepKey}" hidden>
+        <input
+          type="url"
+          class="input-field"
+          name="url"
+          placeholder="https://... (예약 확인, 지도, 메뉴 링크)"
+          required
+        />
+        <div class="step-link-form-row">
+          <input
+            type="text"
+            class="input-field"
+            name="title"
+            placeholder="링크 제목 또는 메모 (선택)"
+            maxlength="80"
+          />
+          <button type="submit" class="btn-primary">추가</button>
+        </div>
+      </form>
+
+      ${linksHtml}
+      ${photosHtml}
+    </div>
+  `;
+}
+
 function renderDayContent() {
   const day = TRIP_DAYS.find((d) => d.id === activeDayId) || TRIP_DAYS[0];
 
@@ -743,33 +831,44 @@ function renderDayContent() {
     .map((section) => {
       const cardsHtml = section.items
         .map((item) => {
+          const stepKey = getStepKey(day.id, item.num);
+          const stepData = getStepData(stepKey);
+          const isOpen = openStepKeys.has(stepKey);
           const highlightClass = item.highlight ? "is-highlight" : "";
           const tagHtml = item.tag
             ? `<span class="step-tag">${escapeHtml(item.tag)}</span>`
             : "";
+
+          const attachBadges = [];
+          if (stepData.links.length > 0) {
+            attachBadges.push(`<span class="step-attach-badge">링크 ${stepData.links.length}</span>`);
+          }
+          if (stepData.photos.length > 0) {
+            attachBadges.push(`<span class="step-attach-badge">사진 ${stepData.photos.length}</span>`);
+          }
+
           return `
-            <article class="step-card ${highlightClass} ${item.desc ? "is-collapsible" : ""}">
+            <article class="step-card ${highlightClass} is-collapsible ${isOpen ? "is-open" : ""}" data-step-key="${stepKey}">
               <button
                 type="button"
                 class="step-trigger"
-                aria-expanded="false"
-                ${item.desc ? "" : "disabled"}
+                aria-expanded="${isOpen}"
               >
                 <div class="step-badge">${escapeHtml(item.num)}</div>
                 <div class="step-body">
                   <div class="step-meta">
                     <span class="step-time">${escapeHtml(item.time)}</span>
                     ${tagHtml}
+                    ${attachBadges.join("")}
                   </div>
                   <h3 class="step-title">${escapeHtml(item.title)}</h3>
                 </div>
-                ${item.desc ? `<span class="step-chevron" aria-hidden="true">▾</span>` : ""}
+                <span class="step-chevron" aria-hidden="true">▾</span>
               </button>
-              ${
-                item.desc
-                  ? `<div class="step-desc-wrap" hidden><p class="step-desc">${escapeHtml(item.desc)}</p></div>`
-                  : ""
-              }
+              <div class="step-desc-wrap" ${isOpen ? "" : "hidden"}>
+                ${item.desc ? `<p class="step-desc">${escapeHtml(item.desc)}</p>` : ""}
+                ${renderStepAttachmentsHtml(stepKey)}
+              </div>
             </article>
           `;
         })
@@ -789,11 +888,25 @@ function renderDayContent() {
     })
     .join("");
 
+  bindStepEvents();
+  daySourceNoteEl.textContent = day.sourceNote;
+}
+
+function bindStepEvents() {
+  // Accordion toggle
   itineraryGridEl.querySelectorAll(".step-card.is-collapsible .step-trigger").forEach((btn) => {
     btn.addEventListener("click", () => {
       const card = btn.closest(".step-card");
+      const stepKey = card.dataset.stepKey;
       const descWrap = card.querySelector(".step-desc-wrap");
       const isExpanded = btn.getAttribute("aria-expanded") === "true";
+
+      if (isExpanded) {
+        openStepKeys.delete(stepKey);
+      } else {
+        openStepKeys.add(stepKey);
+      }
+
       btn.setAttribute("aria-expanded", String(!isExpanded));
       card.classList.toggle("is-open", !isExpanded);
       if (descWrap) {
@@ -802,102 +915,123 @@ function renderDayContent() {
     });
   });
 
-  daySourceNoteEl.textContent = day.sourceNote;
-  attachmentsTitleEl.textContent = `${day.tabLabel} 참고 링크 & 사진`;
-}
+  // Toggle inline link form
+  itineraryGridEl.querySelectorAll("[data-toggle-link-form]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const stepKey = btn.dataset.toggleLinkForm;
+      const form = itineraryGridEl.querySelector(`[data-step-link-form="${stepKey}"]`);
+      if (!form) return;
+      form.hidden = !form.hidden;
+      if (!form.hidden) {
+        const urlInput = form.querySelector('input[name="url"]');
+        if (urlInput) urlInput.focus();
+      }
+    });
+  });
 
-function renderAttachments() {
-  const data = getDayData(activeDayId);
+  // Submit link form
+  itineraryGridEl.querySelectorAll("[data-step-link-form]").forEach((form) => {
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const stepKey = form.dataset.stepLinkForm;
+      const urlInput = form.querySelector('input[name="url"]');
+      const titleInput = form.querySelector('input[name="title"]');
+      let url = urlInput.value.trim();
+      const title = titleInput.value.trim();
+      if (!url) return;
 
-  // Render Links
-  linkCountEl.textContent = `${data.links.length}개`;
-  if (data.links.length === 0) {
-    linkListEl.innerHTML = `<li class="empty-state">아직 첨부된 링크가 없습니다. 맛집, 지도, 예약 URL을 추가해 보세요.</li>`;
-  } else {
-    linkListEl.innerHTML = data.links
-      .map(
-        (link) => `
-      <li class="link-item">
-        <a class="link-anchor" href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">
-          <span class="link-name">${escapeHtml(link.title || link.url)}</span>
-          <span class="link-url">${escapeHtml(link.url)}</span>
-        </a>
-        <button type="button" class="btn-delete" data-delete-link="${link.id}" aria-label="링크 삭제" title="삭제">✕</button>
-      </li>
-    `
-      )
-      .join("");
+      if (!/^https?:\/\//i.test(url)) {
+        url = "https://" + url;
+      }
 
-    linkListEl.querySelectorAll("[data-delete-link]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.dataset.deleteLink;
-        const dayData = getDayData(activeDayId);
-        dayData.links = dayData.links.filter((l) => l.id !== id);
+      const stepData = getStepData(stepKey);
+      stepData.links.unshift({
+        id: `lnk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        url,
+        title: title || url.replace(/^https?:\/\//i, "").split("/")[0]
+      });
+
+      saveStore();
+      renderDayContent();
+    });
+  });
+
+  // Delete link
+  itineraryGridEl.querySelectorAll("[data-delete-link]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const stepKey = btn.dataset.stepKey;
+      const id = btn.dataset.deleteLink;
+      const stepData = getStepData(stepKey);
+      stepData.links = stepData.links.filter((l) => l.id !== id);
+      saveStore();
+      renderDayContent();
+    });
+  });
+
+  // Upload photos via file input
+  itineraryGridEl.querySelectorAll("[data-step-photo-input]").forEach((input) => {
+    input.addEventListener("change", (e) => {
+      const stepKey = input.dataset.stepPhotoInput;
+      handleStepPhotoFiles(stepKey, e.target.files);
+      input.value = "";
+    });
+  });
+
+  // Drag & drop photos onto step attachments
+  itineraryGridEl.querySelectorAll("[data-drop-step]").forEach((zone) => {
+    zone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      zone.classList.add("dragover");
+    });
+    zone.addEventListener("dragleave", () => {
+      zone.classList.remove("dragover");
+    });
+    zone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      zone.classList.remove("dragover");
+      const stepKey = zone.dataset.dropStep;
+      handleStepPhotoFiles(stepKey, e.dataTransfer.files);
+    });
+  });
+
+  // Open photo in lightbox
+  itineraryGridEl.querySelectorAll("[data-open-photo]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const stepKey = btn.dataset.stepKey;
+      const stepData = getStepData(stepKey);
+      const photo = stepData.photos.find((p) => p.id === btn.dataset.openPhoto);
+      if (photo) {
+        lightboxImgEl.src = photo.dataUrl;
+        lightboxCaptionEl.textContent = photo.caption || photo.name || "";
+        lightboxEl.hidden = false;
+      }
+    });
+  });
+
+  // Update photo caption
+  itineraryGridEl.querySelectorAll("[data-caption-id]").forEach((input) => {
+    input.addEventListener("change", () => {
+      const stepKey = input.dataset.stepKey;
+      const stepData = getStepData(stepKey);
+      const photo = stepData.photos.find((p) => p.id === input.dataset.captionId);
+      if (photo) {
+        photo.caption = input.value.trim();
         saveStore();
-        renderAttachments();
-      });
+      }
     });
-  }
+  });
 
-  // Render Photos
-  photoCountEl.textContent = `${data.photos.length}장`;
-  if (data.photos.length === 0) {
-    photoGalleryEl.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">아직 첨부된 사진이 없습니다. QR코드나 참고 이미지를 올려보세요.</div>`;
-  } else {
-    photoGalleryEl.innerHTML = data.photos
-      .map(
-        (photo) => `
-      <div class="photo-card">
-        <button type="button" class="photo-thumb-btn" data-open-photo="${photo.id}" aria-label="사진 크게 보기">
-          <img src="${photo.dataUrl}" alt="${escapeHtml(photo.caption || photo.name || "첨부 사진")}" />
-        </button>
-        <div class="photo-card-footer">
-          <input
-            type="text"
-            class="photo-caption-input"
-            value="${escapeHtml(photo.caption || "")}"
-            placeholder="메모 입력..."
-            data-caption-id="${photo.id}"
-            maxlength="40"
-          />
-          <button type="button" class="btn-delete" data-delete-photo="${photo.id}" aria-label="사진 삭제" title="삭제">✕</button>
-        </div>
-      </div>
-    `
-      )
-      .join("");
-
-    photoGalleryEl.querySelectorAll("[data-open-photo]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const photo = data.photos.find((p) => p.id === btn.dataset.openPhoto);
-        if (photo) {
-          lightboxImgEl.src = photo.dataUrl;
-          lightboxCaptionEl.textContent = photo.caption || photo.name || "";
-          lightboxEl.hidden = false;
-        }
-      });
+  // Delete photo
+  itineraryGridEl.querySelectorAll("[data-delete-photo]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const stepKey = btn.dataset.stepKey;
+      const id = btn.dataset.deletePhoto;
+      const stepData = getStepData(stepKey);
+      stepData.photos = stepData.photos.filter((p) => p.id !== id);
+      saveStore();
+      renderDayContent();
     });
-
-    photoGalleryEl.querySelectorAll("[data-caption-id]").forEach((input) => {
-      input.addEventListener("change", () => {
-        const photo = data.photos.find((p) => p.id === input.dataset.captionId);
-        if (photo) {
-          photo.caption = input.value.trim();
-          saveStore();
-        }
-      });
-    });
-
-    photoGalleryEl.querySelectorAll("[data-delete-photo]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.dataset.deletePhoto;
-        const dayData = getDayData(activeDayId);
-        dayData.photos = dayData.photos.filter((p) => p.id !== id);
-        saveStore();
-        renderAttachments();
-      });
-    });
-  }
+  });
 }
 
 function selectDay(dayId) {
@@ -906,32 +1040,7 @@ function selectDay(dayId) {
   history.replaceState(null, "", `#${dayId}`);
   renderTabs();
   renderDayContent();
-  renderAttachments();
 }
-
-// Handle Link Form Submit
-linkFormEl.addEventListener("submit", (e) => {
-  e.preventDefault();
-  let url = linkUrlInputEl.value.trim();
-  const title = linkTitleInputEl.value.trim();
-  if (!url) return;
-
-  if (!/^https?:\/\//i.test(url)) {
-    url = "https://" + url;
-  }
-
-  const dayData = getDayData(activeDayId);
-  dayData.links.unshift({
-    id: `lnk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-    url,
-    title: title || url.replace(/^https?:\/\//i, "").split("/")[0]
-  });
-
-  saveStore();
-  linkUrlInputEl.value = "";
-  linkTitleInputEl.value = "";
-  renderAttachments();
-});
 
 // Compress & Resize Image before saving to localStorage
 function compressImage(file, maxDim = 1200, quality = 0.82) {
@@ -966,15 +1075,15 @@ function compressImage(file, maxDim = 1200, quality = 0.82) {
   });
 }
 
-async function handlePhotoFiles(files) {
+async function handleStepPhotoFiles(stepKey, files) {
   const imageFiles = Array.from(files).filter((f) => f.type.startsWith("image/"));
   if (imageFiles.length === 0) return;
 
-  const dayData = getDayData(activeDayId);
+  const stepData = getStepData(stepKey);
   for (const file of imageFiles) {
     try {
       const dataUrl = await compressImage(file);
-      dayData.photos.push({
+      stepData.photos.push({
         id: `pho_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         name: file.name,
         caption: file.name.replace(/\.[^.]+$/, ""),
@@ -985,28 +1094,8 @@ async function handlePhotoFiles(files) {
     }
   }
   saveStore();
-  renderAttachments();
+  renderDayContent();
 }
-
-photoFileInputEl.addEventListener("change", (e) => {
-  handlePhotoFiles(e.target.files);
-  photoFileInputEl.value = "";
-});
-
-photoDropzoneEl.addEventListener("dragover", (e) => {
-  e.preventDefault();
-  photoDropzoneEl.classList.add("dragover");
-});
-
-photoDropzoneEl.addEventListener("dragleave", () => {
-  photoDropzoneEl.classList.remove("dragover");
-});
-
-photoDropzoneEl.addEventListener("drop", (e) => {
-  e.preventDefault();
-  photoDropzoneEl.classList.remove("dragover");
-  handlePhotoFiles(e.dataTransfer.files);
-});
 
 // Lightbox Controls
 lightboxCloseEl.addEventListener("click", () => {
@@ -1049,7 +1138,7 @@ importDataInputEl.addEventListener("change", (e) => {
       if (parsed && typeof parsed === "object") {
         store = parsed;
         saveStore();
-        renderAttachments();
+        renderDayContent();
         alert("백업 데이터를 성공적으로 불러왔습니다.");
       }
     } catch (err) {
@@ -1068,4 +1157,3 @@ if (TRIP_DAYS.some((d) => d.id === initialHash)) {
 
 renderTabs();
 renderDayContent();
-renderAttachments();

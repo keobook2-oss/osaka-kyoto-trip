@@ -511,6 +511,106 @@ body {
   word-break: keep-all;
 }
 
+.step-attach-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--matcha);
+  background: rgba(74, 107, 83, 0.12);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+/* Per-Step Attachments */
+.step-attachments {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--bg-washi);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.step-attachments.dragover {
+  border-color: var(--vermilion);
+  background: var(--vermilion-soft);
+}
+
+.step-attach-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.step-attach-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.step-attach-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-step-attach {
+  appearance: none;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-step-attach:hover {
+  background: var(--bg-hover);
+  border-color: var(--indigo);
+}
+
+.step-link-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.step-link-form[hidden] {
+  display: none;
+}
+
+.step-link-form-row {
+  display: flex;
+  gap: 6px;
+}
+
+.step-link-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.step-link-item {
+  padding: 8px 10px;
+}
+
+.step-photo-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+}
+
 .day-source-note {
   margin: 22px 0 0;
   font-size: 0.82rem;
