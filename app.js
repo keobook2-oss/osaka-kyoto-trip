@@ -765,8 +765,10 @@ function renderStepAttachmentsHtml(stepKey) {
         </div>`
       : "";
 
+  const isEmpty = data.links.length === 0 && data.photos.length === 0;
+
   return `
-    <div class="step-attachments" data-drop-step="${stepKey}">
+    <div class="step-attachments ${isEmpty ? "is-empty" : ""}" data-drop-step="${stepKey}">
       <div class="step-attach-bar">
         <span class="step-attach-label">첨부 링크 · 사진</span>
         <div class="step-attach-actions">

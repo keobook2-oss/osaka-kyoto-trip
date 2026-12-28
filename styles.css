@@ -1095,6 +1095,33 @@ body {
   }
 }
 
+@media (max-width: 768px) {
+  .step-attach-actions,
+  .step-link-form,
+  .step-attachments.is-empty {
+    display: none !important;
+  }
+
+  .step-link-item .link-anchor {
+    width: 100%;
+  }
+
+  .step-link-item .link-name {
+    white-space: normal;
+    word-break: break-word;
+    color: var(--indigo);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .step-link-item .link-url {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 @media (max-width: 560px) {
   .header-inner {
     padding-top: 22px;
