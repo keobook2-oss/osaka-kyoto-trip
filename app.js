@@ -649,7 +649,17 @@ const TRIP_DAYS = [
             title: "귀국 항공편",
             desc: "간사이공항에서 출발해 한국 도착.",
             highlight: true,
-            tag: "귀국편"
+            tag: "귀국편",
+            photos: [
+              {
+                caption: "귀국 편 탑승권 (SONG/SEUNGBIN)",
+                dataUrl: "tickets/flight-return-song.png"
+              },
+              {
+                caption: "귀국 편 탑승권 (KIM/HYUNSEO)",
+                dataUrl: "tickets/flight-return-kim.png"
+              }
+            ]
           }
         ]
       }
