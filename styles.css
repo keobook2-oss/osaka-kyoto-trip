@@ -509,6 +509,7 @@ body {
   color: var(--ink-muted);
   line-height: 1.58;
   word-break: keep-all;
+  white-space: pre-line;
 }
 
 .step-attach-badge {
