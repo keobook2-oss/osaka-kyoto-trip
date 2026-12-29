@@ -250,7 +250,13 @@ const TRIP_DAYS = [
             title: "교토 말차 다도 체험",
             desc: "Flower Teahouse에서 말차를 직접 저어 보고 화과자 맛보기. 실제 체험 시각은 예약 확인서 기준.",
             highlight: true,
-            tag: "예약 체험"
+            tag: "예약 체험",
+            photos: [
+              {
+                caption: "다도 예약 확인서 (CML-112480102)",
+                dataUrl: "tickets/kyoto-tea-ceremony.png"
+              }
+            ]
           }
         ]
       },
