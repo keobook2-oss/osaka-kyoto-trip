@@ -979,6 +979,17 @@ body {
   background: var(--bg-subtle);
 }
 
+.photo-caption-text {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+  width: 100%;
+  padding: 2px 4px;
+}
+
 /* Footer */
 .site-footer {
   border-top: 1px solid var(--border);

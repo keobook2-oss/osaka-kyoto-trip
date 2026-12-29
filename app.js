@@ -18,7 +18,17 @@ const TRIP_DAYS = [
             num: "01",
             time: "15:20-17:00",
             title: "비행기 탑승",
-            desc: "출발 전 Visit Japan Web 등록을 완료하고 QR코드를 캡처해 두기."
+            desc: "출발 전 Visit Japan Web 등록을 완료하고 QR코드를 캡처해 두기.",
+            photos: [
+              {
+                caption: "가는 편 탑승권 (SONG/SEUNGBIN)",
+                dataUrl: "tickets/flight-outbound-song.png"
+              },
+              {
+                caption: "가는 편 탑승권 (KIM/HYUNSEO)",
+                dataUrl: "tickets/flight-outbound-kim.png"
+              }
+            ]
           },
           {
             num: "02",
@@ -730,11 +740,19 @@ function renderTabs() {
   });
 }
 
-function renderStepAttachmentsHtml(stepKey, defaultLinks = []) {
+function renderStepAttachmentsHtml(stepKey, defaultLinks = [], defaultPhotos = []) {
   const data = getStepData(stepKey);
   const allLinks = [
     ...defaultLinks.map((link) => ({ ...link, isPreset: true })),
     ...data.links
+  ];
+  const allPhotos = [
+    ...defaultPhotos.map((photo, idx) => ({
+      ...photo,
+      id: `preset_${stepKey}_${idx}`,
+      isPreset: true
+    })),
+    ...data.photos
   ];
 
   const linksHtml =
@@ -761,26 +779,30 @@ function renderStepAttachmentsHtml(stepKey, defaultLinks = []) {
       : "";
 
   const photosHtml =
-    data.photos.length > 0
+    allPhotos.length > 0
       ? `<div class="step-photo-gallery">
-          ${data.photos
+          ${allPhotos
             .map(
               (photo) => `
             <div class="photo-card">
-              <button type="button" class="photo-thumb-btn" data-step-key="${stepKey}" data-open-photo="${photo.id}" aria-label="사진 크게 보기">
-                <img src="${photo.dataUrl}" alt="${escapeHtml(photo.caption || photo.name || "첨부 사진")}" />
+              <button type="button" class="photo-thumb-btn" data-step-key="${stepKey}" data-open-photo="${photo.id}" data-photo-src="${escapeHtml(photo.dataUrl)}" data-photo-caption="${escapeHtml(photo.caption || photo.name || "")}" aria-label="사진 크게 보기">
+                <img src="${escapeHtml(photo.dataUrl)}" alt="${escapeHtml(photo.caption || photo.name || "첨부 사진")}" />
               </button>
               <div class="photo-card-footer">
-                <input
-                  type="text"
-                  class="photo-caption-input"
-                  value="${escapeHtml(photo.caption || "")}"
-                  placeholder="메모 입력..."
-                  data-step-key="${stepKey}"
-                  data-caption-id="${photo.id}"
-                  maxlength="40"
-                />
-                <button type="button" class="btn-delete" data-step-key="${stepKey}" data-delete-photo="${photo.id}" aria-label="사진 삭제" title="삭제">✕</button>
+                ${
+                  photo.isPreset
+                    ? `<span class="photo-caption-text">${escapeHtml(photo.caption || "")}</span>`
+                    : `<input
+                        type="text"
+                        class="photo-caption-input"
+                        value="${escapeHtml(photo.caption || "")}"
+                        placeholder="메모 입력..."
+                        data-step-key="${stepKey}"
+                        data-caption-id="${photo.id}"
+                        maxlength="40"
+                      />
+                      <button type="button" class="btn-delete" data-step-key="${stepKey}" data-delete-photo="${photo.id}" aria-label="사진 삭제" title="삭제">✕</button>`
+                }
               </div>
             </div>
           `
@@ -789,7 +811,7 @@ function renderStepAttachmentsHtml(stepKey, defaultLinks = []) {
         </div>`
       : "";
 
-  const isEmpty = allLinks.length === 0 && data.photos.length === 0;
+  const isEmpty = allLinks.length === 0 && allPhotos.length === 0;
 
   return `
     <div class="step-attachments ${isEmpty ? "is-empty" : ""}" data-drop-step="${stepKey}">
@@ -860,7 +882,9 @@ function renderDayContent() {
           const stepKey = getStepKey(day.id, item.num);
           const stepData = getStepData(stepKey);
           const defaultLinks = Array.isArray(item.links) ? item.links : [];
+          const defaultPhotos = Array.isArray(item.photos) ? item.photos : [];
           const totalLinksCount = defaultLinks.length + stepData.links.length;
+          const totalPhotosCount = defaultPhotos.length + stepData.photos.length;
           const isOpen = openStepKeys.has(stepKey);
           const highlightClass = item.highlight ? "is-highlight" : "";
           const tagHtml = item.tag
@@ -871,8 +895,8 @@ function renderDayContent() {
           if (totalLinksCount > 0) {
             attachBadges.push(`<span class="step-attach-badge">링크 ${totalLinksCount}</span>`);
           }
-          if (stepData.photos.length > 0) {
-            attachBadges.push(`<span class="step-attach-badge">사진 ${stepData.photos.length}</span>`);
+          if (totalPhotosCount > 0) {
+            attachBadges.push(`<span class="step-attach-badge">사진 ${totalPhotosCount}</span>`);
           }
 
           return `
@@ -895,7 +919,7 @@ function renderDayContent() {
               </button>
               <div class="step-desc-wrap" ${isOpen ? "" : "hidden"}>
                 ${item.desc ? `<p class="step-desc">${escapeHtml(item.desc)}</p>` : ""}
-                ${renderStepAttachmentsHtml(stepKey, defaultLinks)}
+                ${renderStepAttachmentsHtml(stepKey, defaultLinks, defaultPhotos)}
               </div>
             </article>
           `;
@@ -1025,12 +1049,11 @@ function bindStepEvents() {
   // Open photo in lightbox
   itineraryGridEl.querySelectorAll("[data-open-photo]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const stepKey = btn.dataset.stepKey;
-      const stepData = getStepData(stepKey);
-      const photo = stepData.photos.find((p) => p.id === btn.dataset.openPhoto);
-      if (photo) {
-        lightboxImgEl.src = photo.dataUrl;
-        lightboxCaptionEl.textContent = photo.caption || photo.name || "";
+      const src = btn.dataset.photoSrc;
+      const caption = btn.dataset.photoCaption || "";
+      if (src) {
+        lightboxImgEl.src = src;
+        lightboxCaptionEl.textContent = caption;
         lightboxEl.hidden = false;
       }
     });
