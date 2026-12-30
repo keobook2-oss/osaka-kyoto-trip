@@ -248,9 +248,15 @@ const TRIP_DAYS = [
             num: "06",
             time: "14:00-15:00",
             title: "교토 말차 다도 체험",
-            desc: "Flower Teahouse에서 말차를 직접 저어 보고 화과자 맛보기. 실제 체험 시각은 예약 확인서 기준.",
+            desc: "Flower Teahouse에서 말차를 직접 저어 보고 화과자 맛보기. 실제 체험 시각은 예약 확인서 기준.\n주소: 349-12 Masuyacho, Higashiyamaku Kyoto 605-0826 (니넨자카 Flower Teahouse)",
             highlight: true,
             tag: "예약 체험",
+            links: [
+              {
+                title: "다도 체험 바우처·약도 (CML-T158564892).pdf",
+                url: "tickets/kyoto-tea-ceremony-ticket.pdf"
+              }
+            ],
             photos: [
               {
                 caption: "다도 예약 확인서 (CML-112480102)",
