@@ -341,7 +341,15 @@ const TRIP_DAYS = [
             num: "03",
             time: "10:45-11:45",
             title: "교토 → 긴테쓰 나라역",
-            desc: "우메코지교토니시역 → 교토역(1정거장) → 긴테쓰 특급·급행 → 긴테쓰 나라역(약 45~50분)."
+            desc: "우메코지교토니시역 → 교토역(1정거장) → 긴테쓰 특급 아오니요시(1번 승강장, 10:55 출발 → 11:30 도착, 1호차 6A·6B).",
+            highlight: true,
+            tag: "아오니요시",
+            photos: [
+              {
+                caption: "긴테쓰 특급 아오니요시 티켓 (A56561)",
+                dataUrl: "tickets/kintetsu-aoniyoshi.png"
+              }
+            ]
           },
           {
             num: "04",
