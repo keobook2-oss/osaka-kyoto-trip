@@ -292,7 +292,15 @@ const TRIP_DAYS = [
             num: "09",
             time: "17:30-19:00",
             title: "고쿠 스키야키 저녁 식사 (기온시조점)",
-            desc: "WAGYU SUKIYAKI ～GOKU～ 교토 기온시조점 (TableCheck·타베로그 사전 예약 추천, 지각 시 취소 주의). 대안: HALRA."
+            desc: "WAGYU SUKIYAKI ～GOKU～ 교토 기온시조점 (TableCheck 예약 완료 · 15분 이상 지각 시 취소 주의).",
+            highlight: true,
+            tag: "17:30 예약",
+            links: [
+              {
+                title: "고쿠 스키야키 예약 확인 (TableCheck DM6VFS)",
+                url: "https://www.tablecheck.com/ko/reservation/DM6VFS"
+              }
+            ]
           },
           {
             num: "10",
